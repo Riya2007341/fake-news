@@ -1,0 +1,7 @@
+python-dotenv
+google-genai
+pandas
+scikit-learn
+joblib
+gradio
+matplotlib
