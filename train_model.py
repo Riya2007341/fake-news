@@ -1,127 +1,90 @@
-# ==========================================
-# Fake News Detection - Model Training
-# Using Gemini API + Naive Bayes
-# ==========================================
-
 import os
-from google import genai
-import pandas as pd
+import gradio as gr
 import joblib
-from dotenv import load_dotenv
+import matplotlib.pyplot as plt
 
-from sklearn.model_selection import train_test_split
-from sklearn.feature_extraction.text import TfidfVectorizer
-from sklearn.naive_bayes import MultinomialNB
-from sklearn.metrics import accuracy_score, classification_report
+# ==========================
+# Load Trained Model
+# ==========================
 
-# ==========================================
-# Gemini API Configuration
-# ==========================================
-load_dotenv(dotenv_path=r"C:\Users\SAMSUNG\OneDrive\Desktop\fake news detection\.env")
+model = joblib.load("fake_news_model.pkl")
+vectorizer = joblib.load("vectorizer.pkl")
 
-API_KEY = os.getenv("GEMINI_API_KEY")
-# print("API KEY:", API_KEY)
-# if not API_KEY:
-#     raise ValueError("Please set the GEMINI_API_KEY environment variable.")
+print("Classes:", model.classes_)
 
-client = genai.Client(api_key=API_KEY)
+# ==========================
+# Prediction Function
+# ==========================
 
-# ==========================================
-# Change this to a model that exists in your account
-# ==========================================
+def predict_news(headline):
 
-MODEL_NAME = "models/gemini-3.6-flash"
+    if headline.strip() == "":
+        return "Please enter a news headline.", None
 
-# ==========================================
-# Function to Generate Headlines
-# ==========================================
+    # Convert text into numbers
+    data = vectorizer.transform([headline])
 
-def generate_headlines(category, count):
+    # Prediction
+    prediction = model.predict(data)[0]
 
-  prompt = f"""
-Generate exactly {count} unique news headlines.
+    # Probability
+    probability = model.predict_proba(data)[0]
 
-Category: {category}
+    # Debug Output
+    print("\n---------------------------")
+    print("Headline:", headline)
+    print("Prediction:", prediction)
+    print("Probability:", probability)
+    print("---------------------------")
 
-Requirements:
-- Headlines should resemble real newspaper headlines.
-- Use different topics: politics, sports, technology, health, business, education, entertainment, crime, international affairs, science.
-- Do not repeat similar wording.
-- Keep each headline between 8 and 18 words.
-- No numbering.
-- No bullets.
-- Only headlines.
-"""
+    # Result
+    if prediction == 0:
+        result = "Fake News ❌"
+        confidence = probability[0] * 100
+    else:
+        result = "Real News ✅"
+        confidence = probability[1] * 100
 
-response = client.models.generate_content(
-        model=MODEL_NAME,
-        contents=prompt
+    # Confidence Chart
+    fig, ax = plt.subplots(figsize=(5, 4))
+
+    ax.bar(
+        ["Fake", "Real"],
+        probability * 100
     )
 
-headlines = []
+    ax.set_ylim(0, 100)
+    ax.set_ylabel("Confidence (%)")
+    ax.set_title("Prediction Confidence")
 
-if response.text:
-        for line in response.text.split("\n"):
-            line = line.strip()
-            if line:
-                headlines.append(line)
+    return (
+        f"{result}\nConfidence: {confidence:.2f}%",
+        fig
+    )
 
-return headlines[:count]
+# ==========================
+# Gradio Interface
+# ==========================
 
-
-print("Generating Fake Headlines...")
-fake_news = generate_headlines("Fake News", 1000)
-
-print("Generating Real Headlines...")
-real_news = generate_headlines("Real News", 1000)
-
-print(len(fake_news), len(real_news))
-
-fake_df = pd.DataFrame({
-    "headline": fake_news,
-    "label": 0
-})
-
-real_df = pd.DataFrame({
-    "headline": real_news,
-    "label": 1
-})
-
-data = pd.concat([fake_df, real_df], ignore_index=True)
-data=data.drop_duplicates(subset="headline")
-# shuffle the data
-data = data.sample(frac=1, random_state=42).reset_index(drop=True)
-
-X = data["headline"]
-y = data["label"]
-
-vectorizer = TfidfVectorizer(
-    stop_words="english",
-    lowercase=True,
-    max_features=5000,
-    ngram_range=(1, 2))
-
-X = vectorizer.fit_transform(X)
-
-X_train, X_test, y_train, y_test = train_test_split(
-    X,
-    y,
-    test_size=0.2,
-    random_state=42,
-    stratify=y
+interface = gr.Interface(
+    fn=predict_news,
+    inputs=gr.Textbox(
+        label="Enter News Headline",
+        placeholder="Type a news headline..."
+    ),
+    outputs=[
+        gr.Textbox(label="Result"),
+        gr.Plot(label="Confidence")
+    ],
+    title="Fake News Detection System",
+    description="AI + Naive Bayes based Fake News Detector"
 )
 
-model = MultinomialNB(alpha=0.5)
+# ==========================
+# Launch App
+# ==========================
 
-model.fit(X_train, y_train)
-
-pred = model.predict(X_test)
-
-print("Accuracy:", accuracy_score(y_test, pred))
-
-print(classification_report(y_test, pred))
-
-joblib.dump(model, "fake_news_model.pkl")
-joblib.dump(vectorizer, "vectorizer.pkl")
-
-print("Model Saved Successfully")
+interface.launch(
+    server_name="0.0.0.0",
+    server_port=int(os.environ.get("PORT", 7860))
+)
