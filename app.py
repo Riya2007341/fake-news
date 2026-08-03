@@ -36,11 +36,11 @@ def predict_news(headline):
 
     if prediction == 0:
         result = "Fake News ❌"
-        confidence = probability[0] * 100
+        confidence = probability[0]*100
 
     else:
         result = "Real News ✅"
-        confidence = probability[1] * 100
+        confidence = probability[1]*100
 
 
     # Create chart
@@ -48,7 +48,7 @@ def predict_news(headline):
 
     ax.bar(
         ["Fake", "Real"],
-        probability * 100
+        probability*100
     )
 
     ax.set_ylabel("Confidence (%)")
