@@ -142,4 +142,7 @@ with gr.Blocks(theme=gr.themes.Soft(), title="Gemini Live Fact-Checker") as inte
         outputs=[verdict_output, sources_output, chart_output],
     )
 
-interface.launch()
+interface.launch(
+    server_name="0.0.0.0",
+    server_port=7861
+)
