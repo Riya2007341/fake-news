@@ -46,9 +46,9 @@ def verify_news_with_gemini(headline):
     """
 
     try:
-        # Call Gemini 3.5 Flash-Lite with Google Search Grounding
+        # Call Gemini 3.1 Flash-Lite with Google Search Grounding
         response = client.models.generate_content(
-            model="gemini-3.5-flash-lite",
+            model="gemini-3.1-flash-lite",
             contents=prompt,
             config=types.GenerateContentConfig(
                 tools=[{"google_search": {}}],
@@ -127,7 +127,7 @@ def verify_news_with_gemini(headline):
 with gr.Blocks(theme=gr.themes.Soft(), title="Gemini Live Fact-Checker") as interface:
     gr.Markdown("# 🔍 AI Fake News Detection System (Powered by Live Google Search)")
     gr.Markdown(
-        "This system uses **Gemini 3.5 Flash-Lite** and **Live Google Search Grounding** to verify whether a news claim is **REAL** or **FAKE**."
+        "This system uses **Gemini 3.1 Flash-Lite** and **Live Google Search Grounding** to verify whether a news claim is **REAL** or **FAKE**."
     )
 
     with gr.Row():
