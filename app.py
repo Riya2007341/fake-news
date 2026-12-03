@@ -155,4 +155,4 @@ with gr.Blocks(theme=gr.themes.Soft(), title="Gemini Live Fact-Checker") as inte
 if __name__ == "__main__":
     # Read the PORT environment variable for deployment (e.g., Render)
     port = int(os.environ.get("PORT", 7870))
-    interface.launch(server_name="127.0.0.1", server_port=port)
+    interface.launch(server_name="0.0.0.0", server_port=port)
